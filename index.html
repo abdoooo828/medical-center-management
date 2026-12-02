@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>إدارة المركز الطبي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical, calm, exact — a front desk tool that never shouts
+   IDEA: the reception day-sheet: one ruled sheet per doctor, times hanging on the right
+   PICTURE: the live day board itself, at the top under a modest title
+   COLOUR and TYPE: white sheets on cool grey, deep teal lead, coral only for what is owed; IBM Plex Sans Arabic
+   LAYOUT: header band, scrolling nav, then the working view; tables stack on phones */
+:root{color-scheme:light dark;--bg:light-dark(#eaeff1,#0c1316);--panel:light-dark(#fff,#141f24);--ink:light-dark(#0f2029,#e4edf0);--mut:light-dark(#5a6c74,#91a5ac);--line:light-dark(#d6e0e3,#24353c);--pri:light-dark(#0a6970,#3db5bc);--pri2:light-dark(#e2f1f2,#12302f);--acc:light-dark(#c8432a,#ff8a70);--ok:light-dark(#157a3d,#5fd38d);--warn:light-dark(#a35a00,#f5b454)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Arabic",Tahoma,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.2;text-wrap:balance}
+h1{font-size:22px}h2{font-size:clamp(24px,3vw,32px)}h3{font-size:18px}
+.top{background:var(--pri);color:#fff;padding:14px max(4vw,14px);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top .who{margin-inline-start:auto;font-size:14px;opacity:.92;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.top .btn{background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.3)}
+nav{background:var(--panel);border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding:0 max(4vw,10px)}
+nav a{flex:none;padding:12px 14px;color:var(--mut);text-decoration:none;font-weight:600;font-size:15px;border-bottom:3px solid transparent}
+nav a.on{color:var(--pri);border-bottom-color:var(--pri)}
+main{max-width:1240px;margin:0 auto;padding:22px max(4vw,14px) 60px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+.bar .grow{flex:1}
+.btn{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;white-space:nowrap}
+.btn.pri{background:var(--pri);color:#fff;border-color:var(--pri)}
+.btn.sm{min-height:34px;padding:0 10px;font-size:13px;border-radius:8px}
+.btn.del{color:var(--acc)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,nav a:focus-visible{outline:3px solid color-mix(in srgb,var(--pri) 50%,transparent);outline-offset:2px}
+input,select,textarea{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);width:100%}
+textarea{min-height:110px}
+label.f{display:block;font-size:14px;color:var(--mut);font-weight:500}
+label.f>span{display:block;margin-bottom:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px;margin-bottom:16px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.kpi b{display:block;font-size:clamp(20px,2.4vw,26px);font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi span{font-size:13px;color:var(--mut)}
+.kpi.hi{background:var(--pri);color:#fff;border-color:var(--pri)}.kpi.hi span{color:#e6f6f7}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-size:13px;color:var(--mut);font-weight:600;text-align:start;padding:8px 8px;border-bottom:2px solid var(--line);white-space:nowrap}
+td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.n,th.n{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sheet{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-bottom:16px;overflow:hidden}
+.sheet>header{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;padding:12px 16px;background:var(--pri2);border-bottom:1px solid var(--line)}
+.sheet>header small{color:var(--mut);font-size:14px}
+.sheet .in{padding:0 10px 6px}
+.time{font-weight:700;font-size:17px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--pri2);color:var(--pri);white-space:nowrap}
+.tag.app{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.st{font-size:14px;min-height:36px;padding:4px 8px;width:auto}
+.st-done{color:var(--ok)}.st-cancel,.st-noshow{color:var(--mut);text-decoration:line-through}.st-arrived{color:var(--warn)}
+.owe{color:var(--acc);font-weight:700}
+.mut{color:var(--mut);font-size:14px}
+.empty{text-align:center;color:var(--mut);padding:30px 10px}
+.rowbar{display:flex;align-items:center;gap:10px;margin:6px 0}
+.rowbar .lb{width:110px;font-size:14px}.rowbar .tr{flex:1;height:14px;background:var(--pri2);border-radius:7px;overflow:hidden}
+.rowbar .fl{height:100%;background:var(--pri);border-radius:7px}.rowbar .v{width:70px;text-align:end;font-variant-numeric:tabular-nums;font-size:14px}
+.ov{position:fixed;inset:0;background:rgba(5,15,20,.5);display:grid;place-items:center;padding:12px;z-index:20}
+.dlg{background:var(--panel);border-radius:16px;width:min(680px,100%);max-height:92vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.dh{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line)}
+.db{padding:16px 18px;overflow:auto}.df{display:flex;gap:10px;padding:12px 18px;border-top:1px solid var(--line)}
+.x{background:none;border:0;font-size:28px;color:var(--mut);cursor:pointer;min-width:44px;min-height:44px}
+.auth{max-width:420px;margin:8vh auto;padding:0 14px}
+.auth .card{padding:24px}
+.auth h2{margin-bottom:6px}
+.stack-gap>*+*{margin-top:12px}
+.toast{position:fixed;bottom:18px;inset-inline:0;margin:auto;width:fit-content;max-width:92vw;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;z-index:30;font-size:15px}
+.sch td{vertical-align:top;min-width:120px}
+.shift{display:block;background:var(--pri2);border-radius:8px;padding:6px 8px;margin-bottom:6px;font-size:13px;line-height:1.4;border:0;width:100%;text-align:start;color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:6px}
+.checks label{display:flex;gap:8px;align-items:center;font-size:14px}
+.checks input{width:20px;min-height:20px}
+.note{background:var(--pri2);border-radius:10px;padding:10px 14px;font-size:14px;margin-bottom:14px}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+pre,.scroll{overflow-x:auto}
+@media(prefers-reduced-motion:no-preference){.dlg{animation:up .18s ease-out}@keyframes up{from{transform:translateY(12px);opacity:0}}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.rowbar .lb{width:80px}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<div id="app"><div class="auth"><div class="card"><h2>إدارة المركز الطبي</h2><p class="mut">جاري التحميل…</p></div></div></div>
+<div id="modal"></div>
+<div id="toast"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(String(v??'').replace(/[^\d.\-]/g,''));return isFinite(n)?n:0};
+const fmt=n=>(Math.round((+n||0)*100)/100).toLocaleString('en-US');
+const ymd=d=>{const z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())};
+const today=()=>ymd(new Date());
+const addDays=(d,n)=>{const x=new Date(d+'T00:00');x.setDate(x.getDate()+n);return ymd(x)};
+const wday=d=>new Date(d+'T00:00').getDay();
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const fmtT=t=>{if(!t)return '';const[h,m]=t.split(':').map(Number);const p=h>=12?'م':'ص';const hh=h%12||12;return hh+(m?':'+String(m).padStart(2,'0'):'')+' '+p};
+const opts=(list,val)=>list.map(([v,l])=>`<option value="${esc(v)}"${String(v)===String(val??'')?' selected':''}>${esc(l)}</option>`).join('');
+const fld=(label,html,span)=>`<label class="f"${span?' style="grid-column:1/-1"':''}><span>${esc(label)}</span>${html}</label>`;
+const inp=(name,val,type='text',extra='')=>`<input name="${name}" type="${type}" value="${esc(val??'')}" ${extra}>`;
+
+const PERMS=[['book_view','عرض الحجوزات وجدول الغرف'],['book_edit','إضافة وتعديل الحجوزات'],['book_pay','تحصيل فلوس من المرضى'],['book_delete','حذف الحجوزات'],['sched','تعديل جدول الغرف (التايم شير)'],['doctors','إدارة الأطباء والأسعار'],['cash','الخزنة والمصروفات'],['docacc','حسابات الأطباء'],['apps','حسابات التطبيقات'],['reports','التقارير والأرباح'],['users','المستخدمين والصلاحيات'],['settings','إعدادات المركز']];
+const ALL=PERMS.map(p=>p[0]);
+const ROLES={admin:{n:'مدير',p:ALL},reception:{n:'ريسبشن',p:['book_view','book_edit','book_pay']},accountant:{n:'محاسب',p:['book_view','book_pay','cash','docacc','apps','reports']},doctor:{n:'دكتور',p:[]}};
+const SRC={phone:'تليفون',walk:'حضور مباشر',app:'تطبيق'};
+const ST={booked:'محجوز',arrived:'وصل - منتظر',done:'تم الكشف',noshow:'لم يحضر',cancel:'ملغي'};
+const PM={cash:'نقدي (الخزنة)',card:'فيزا / بنك',wallet:'محفظة / إنستاباي'};
+const DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const KIND={doctor:'عيادة',lab:'معمل تحاليل',dental:'أسنان'};
+const TXT={exp:['مصروف','out'],inc:['إيراد آخر','in'],payout:['صرف مستحقات لدكتور','out'],docpay:['استلام من دكتور (إيجار/مديونية)','in'],appin:['استلام تسوية من تطبيق','in'],appout:['دفع عمولة لتطبيق','out']};
+const DEF={name:'المركز الطبي',rooms:['غرفة 1','غرفة 2','غرفة 3','غرفة 4','غرفة 5','معمل التحاليل','عيادة الأسنان'],apps:[{n:'فيزيتا',pct:0,fix:0},{n:'أكشف',pct:0,fix:0}],cats:['إيجار المكان','كهرباء ومياه وغاز','مرتبات','مستلزمات طبية','مستلزمات المعمل','نظافة','صيانة','تسويق وإعلانات','نثريات'],open:{cash:0,card:0,wallet:0}};
+const ALLR=['2000-01-01','2999-12-31'];
+
+const S={db:null,cfg:DEF,doctors:[],users:[],shifts:[],sums:[],tx:[],day:today(),dayItems:{},dayLoaded:false,me:null,ld:{},q:'',from:today().slice(0,8)+'01',to:today(),err:null};
+let unDay=null;
+
+/* ---------- helpers ---------- */
+const can=p=>!!S.me&&S.me.role!=='doctor'&&(S.me.perms||[]).includes(p);
+const isDoc=()=>S.me&&S.me.role==='doctor';
+const docById=id=>S.doctors.find(d=>d.id===id);
+const docName=id=>docById(id)?.name||'—';
+const appByName=n=>(S.cfg.apps||[]).find(a=>a.n===n);
+const toast=m=>{const t=$('#toast');t.innerHTML=`<div class="toast">${esc(m)}</div>`;clearTimeout(toast.h);toast.h=setTimeout(()=>t.innerHTML='',3200)};
+const sget=k=>{try{return sessionStorage.getItem(k)}catch(e){return null}};
+const sset=(k,v)=>{try{v==null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch(e){}};
+async function hash(salt,pw){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+':'+pw));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const items=o=>Object.values(o||{}).filter(Boolean);
+const netOf=b=>(num(b.fee)-num(b.disc));
+const dueOf=b=>b.st==='cancel'||b.mode==='online'?0:Math.max(0,netOf(b)-num(b.paid));
+const add=(t,s)=>{for(const[k,v]of Object.entries(s||{}))if(typeof v==='number')t[k]=(t[k]||0)+v};
+
+async function putItem(coll,id,base,itemId,item){
+  const ref=S.db.collection(coll).doc(id);const s=await ref.get();
+  if(s.exists)await ref.update({items:{[itemId]:item}});else await ref.set({...base,items:{[itemId]:item}});
+}
+function computeSum(d,its){
+  const s={d,m:d.slice(0,7),pay:{},docs:{},src:{},st:{},apps:{}};
+  for(const b of items(its)){
+    const st=b.st||'booked';s.st[st]=(s.st[st]||0)+1;
+    if(num(b.paid)){const k=b.pm||'cash';s.pay[k]=(s.pay[k]||0)+num(b.paid)}
+    if(st==='cancel')continue;
+    s.src[b.src||'phone']=(s.src[b.src||'phone']||0)+1;
+    const D=s.docs[b.doc]||(s.docs[b.doc]={n:0,done:0,gross:0,disc:0,comm:0,cs:0,ds:0});D.n++;
+    if(st==='done'){
+      const net=netOf(b),cf=b.src==='app'?num(b.cf):0,base=net-cf,cs=base*num(b.cp)/100;
+      D.done++;D.gross+=num(b.fee);D.disc+=num(b.disc);D.comm+=cf;D.cs+=cs;D.ds+=base-cs;
+      if(b.src==='app'){const A=s.apps[b.app||'—']||(s.apps[b.app||'—']={n:0,online:0,comm:0});A.n++;A.comm+=cf;if(b.mode==='online')A.online+=net}
+    }
+  }
+  return s;
+}
+async function saveBooking(day,id,b){
+  await putItem('bk',day,{d:day,m:day.slice(0,7)},id,b);
+  const snap=await S.db.doc('bk/'+day).get();
+  await S.db.doc('sum/'+day).set(computeSum(day,snap.exists?snap.data().items:{}));
+}
+function agg(from,to){
+  const r={pay:{},docs:{},src:{},st:{},apps:{},days:{}};
+  for(const s of S.sums){if(s.d<from||s.d>to)continue;
+    add(r.pay,s.pay);add(r.src,s.src);add(r.st,s.st);
+    for(const[k,v]of Object.entries(s.docs||{})){add(r.docs[k]||(r.docs[k]={}),v);if(v.done>0)(r.days[k]||(r.days[k]=new Set())).add(s.d)}
+    for(const[k,v]of Object.entries(s.apps||{}))add(r.apps[k]||(r.apps[k]={}),v);
+  }
+  return r;
+}
+const txIn=(from,to)=>S.tx.filter(t=>t.d>=from&&t.d<=to);
+function rentOf(doc,days){if(!doc||doc.model!=='rent')return 0;const n=days?(doc.rentPer==='month'?new Set([...days].map(d=>d.slice(0,7))).size:days.size):0;return n*num(doc.rent)}
+function docAcc(doc,A,tx){
+  const v=A.docs[doc.id]||{};const rent=rentOf(doc,A.days[doc.id]);
+  const paid=tx.filter(t=>t.t==='payout'&&t.doc===doc.id).reduce((a,t)=>a+num(t.amt),0);
+  const recv=tx.filter(t=>t.t==='docpay'&&t.doc===doc.id).reduce((a,t)=>a+num(t.amt),0);
+  const ds=v.ds||0,cs=v.cs||0;
+  return{n:v.n||0,done:v.done||0,net:(v.gross||0)-(v.disc||0),comm:v.comm||0,cs,ds,rent,paid,recv,days:A.days[doc.id]?.size||0,bal:ds-rent-paid+recv,center:cs+rent};
+}
+
+/* ---------- data ---------- */
+function fail(e){S.err=(e&&e.message)||'تعذر الاتصال بقاعدة البيانات';render()}
+function subColl(name,key,map){
+  S.db.collection(name).onSnapshot(s=>{S[key]=map(s.docs);S.ld[key]=true;S.err=null;render()},fail);
+}
+function subDay(){
+  if(unDay)unDay();S.dayLoaded=false;S.dayItems={};
+  unDay=S.db.doc('bk/'+S.day).onSnapshot(s=>{S.dayItems=s.exists?(s.data().items||{}):{};S.dayLoaded=true;render()},fail);
+}
+async function boot(){
+  let db=null;try{db=await claude.use('db')}catch(e){}
+  if(!db){$('#app').innerHTML=`<div class="auth"><div class="card"><h2>إدارة المركز الطبي</h2><p>قاعدة البيانات مش متاحة في العرض ده. افتح البرنامج من رابطه على claude.ai وانت مسجل دخول بحساب ليه صلاحية عليه.</p></div></div>`;return}
+  S.db=db;
+  const timer=setTimeout(()=>{if(!S.ld.users){S.err='البيانات بتتأخر في الوصول… اتأكد من الإنترنت.';render()}},10000);
+  db.doc('cfg/main').onSnapshot(s=>{S.cfg=s.exists?{...DEF,...s.data()}:DEF;S.ld.cfg=true;render()},fail);
+  subColl('users','users',d=>d.map(x=>({id:x.id,...x.data()})));
+  subColl('doctors','doctors',d=>d.map(x=>({id:x.id,...x.data()})).sort((a,b)=>(a.name||'').localeCompare(b.name||'','ar')));
+  subColl('shifts','shifts',d=>d.map(x=>({id:x.id,...x.data()})));
+  subColl('sum','sums',d=>d.map(x=>x.data()));
+  subColl('tx','tx',d=>d.flatMap(x=>items(x.data().items)).sort((a,b)=>(b.d+b.at).localeCompare(a.d+a.at)));
+  subDay();
+  const iv=setInterval(()=>{if(S.ld.users){clearTimeout(timer);clearInterval(iv)}},500);
+  window.addEventListener('hashchange',render);
+}
+
+/* ---------- render ---------- */
+function render(){
+  const a=document.activeElement,fid=a&&a.id,pos=a&&a.selectionStart;
+  $('#app').innerHTML=view();
+  if(fid){const e=document.getElementById(fid);if(e){e.focus();try{if(pos!=null)e.setSelectionRange(pos,pos)}catch(x){}}}
+}
+function nav(){
+  const L=isDoc()?[['mine','حجوزاتي وحسابي']]:[['bookings','الحجوزات','book_view'],['schedule','جدول الغرف','book_view'],['doctors','الأطباء والأسعار','doctors'],['cash','الخزنة والمصروفات','cash'],['docacc','حسابات الأطباء','docacc'],['apps','التطبيقات','apps'],['reports','التقارير','reports'],['users','المستخدمين','users'],['settings','الإعدادات','settings']].filter(x=>can(x[2]));
+  let cur=location.hash.slice(1);if(!L.some(x=>x[0]===cur))cur=L[0]?.[0]||'';
+  return{cur,html:`<nav>${L.map(([k,l])=>`<a href="#${k}" class="${k===cur?'on':''}">${l}</a>`).join('')}</nav>`};
+}
+function view(){
+  if(S.err&&!S.ld.users)return `<div class="auth"><div class="card"><h2>${esc(S.cfg.name)}</h2><p>${esc(S.err)}</p></div></div>`;
+  if(!S.ld.users||!S.ld.cfg)return `<div class="auth"><div class="card"><h2>إدارة المركز الطبي</h2><p class="mut">جاري تحميل البيانات…</p></div></div>`;
+  if(!S.users.length)return setupView();
+  if(!S.me){const id=sget('mc_me');const u=id&&S.users.find(x=>x.id===id&&x.active!==false);if(u)S.me=u;else return loginView()}
+  else{const u=S.users.find(x=>x.id===S.me.id);if(!u||u.active===false){S.me=null;sset('mc_me',null);return loginView()}S.me=u}
+  const N=nav();
+  const V={mine:mineView,bookings:bookingsView,schedule:scheduleView,doctors:doctorsView,cash:cashView,docacc:docaccView,apps:appsView,reports:reportsView,users:usersView,settings:settingsView}[N.cur];
+  return `<div class="top"><h1>${esc(S.cfg.name)}</h1><div class="who"><span>${esc(S.me.name)} · ${esc(ROLES[S.me.role]?.n||'')}</span><button class="btn sm" data-a="pw">تغيير كلمة السر</button><button class="btn sm" data-a="logout">خروج</button></div></div>${N.html}<main>${S.err?`<div class="note">${esc(S.err)}</div>`:''}${V?V():'<p class="empty">مفيش صلاحيات متاحة لحسابك. كلم مدير المركز.</p>'}</main>`;
+}
+function setupView(){return `<div class="auth"><form class="card stack-gap" data-form="setup"><h2>أهلاً بيك</h2><p class="mut">دي أول مرة يتفتح فيها البرنامج. اعمل حساب المدير الأول، وبعدها تقدر تضيف باقي المستخدمين.</p>
+${fld('اسم المركز',inp('center',DEF.name))}${fld('اسمك',inp('name','','text','required'))}${fld('اسم الدخول',inp('username','','text','required autocomplete="username"'))}${fld('كلمة السر (6 حروف أو أرقام على الأقل)',inp('pw','','password','required minlength="6" autocomplete="new-password"'))}<button class="btn pri" type="submit">إنشاء حساب المدير</button></form></div>`}
+function loginView(){return `<div class="auth"><form class="card stack-gap" data-form="login"><h2>${esc(S.cfg.name)}</h2><p class="mut">تسجيل الدخول</p>${fld('اسم الدخول',inp('username','','text','id="lu" required autocomplete="username"'))}${fld('كلمة السر',inp('pw','','password','required autocomplete="current-password"'))}<button class="btn pri" type="submit">دخول</button></form></div>`}
+
+/* bookings */
+function dayBar(){return `<div class="bar"><button class="btn" data-a="day" data-n="-1" aria-label="اليوم السابق">›</button><input type="date" id="dpick" value="${S.day}" style="width:auto"><button class="btn" data-a="day" data-n="1" aria-label="اليوم التالي">‹</button><button class="btn" data-a="day" data-n="0">النهارده</button><strong>${DAYS[wday(S.day)]}</strong><span class="grow"></span>`}
+function bookingsView(){
+  const all=items(S.dayItems);const q=S.q.trim();
+  const list=q?all.filter(b=>(b.pt||'').includes(q)||(b.ph||'').includes(q)):all;
+  const live=all.filter(b=>b.st!=='cancel');
+  const coll={};for(const b of all)if(num(b.paid))coll[b.pm||'cash']=(coll[b.pm||'cash']||0)+num(b.paid);
+  const totalColl=Object.values(coll).reduce((a,b)=>a+b,0);
+  const owed=all.reduce((a,b)=>a+(b.st==='done'?dueOf(b):0),0);
+  const wd=wday(S.day);
+  const docsToday=new Set([...live.map(b=>b.doc),...S.shifts.filter(s=>+s.day===wd).map(s=>s.doc)]);
+  const docs=S.doctors.filter(d=>docsToday.has(d.id));
+  let h=dayBar()+`<input id="bq" type="search" placeholder="بحث باسم المريض أو التليفون" value="${esc(S.q)}" style="width:min(260px,100%)">${can('book_edit')?'<button class="btn pri" data-a="newbk">+ حجز جديد</button>':''}</div>`;
+  h+=`<div class="kpis"><div class="kpi hi"><span>حجوزات اليوم</span><b>${live.length}</b></div><div class="kpi"><span>تم الكشف</span><b>${live.filter(b=>b.st==='done').length}</b></div><div class="kpi"><span>منتظرين / محجوز</span><b>${live.filter(b=>b.st==='arrived').length} / ${live.filter(b=>b.st==='booked').length}</b></div><div class="kpi"><span>المحصّل اليوم</span><b>${fmt(totalColl)}</b><span>${Object.entries(coll).map(([k,v])=>esc((PM[k]||k).split(' ')[0])+' '+fmt(v)).join(' · ')||'—'}</span></div><div class="kpi"><span>متبقي على مرضى</span><b class="${owed?'owe':''}">${fmt(owed)}</b></div></div>`;
+  if(!S.dayLoaded)return h+'<p class="empty">جاري تحميل حجوزات اليوم…</p>';
+  if(!docs.length)h+=`<div class="card empty">مفيش حجوزات ولا شيفتات في اليوم ده.${can('book_edit')?' دوس «حجز جديد» عشان تبدأ.':''}</div>`;
+  for(const d of docs){
+    const bs=list.filter(b=>b.doc===d.id).sort((a,b)=>(a.t||'').localeCompare(b.t||''));
+    const sh=S.shifts.filter(s=>s.doc===d.id&&+s.day===wd).map(s=>`${esc(s.room)} ${fmtT(s.from)}–${fmtT(s.to)}`).join('، ');
+    h+=`<section class="sheet"><header><h3>${esc(d.name)}</h3><small>${esc(d.spec||KIND[d.kind]||'')}</small><small>${sh||'بدون شيفت النهارده'}</small><span class="grow"></span><small>${bs.filter(b=>b.st!=='cancel').length} حجز</small>${can('book_edit')?`<button class="btn sm" data-a="newbk" data-doc="${esc(d.id)}">+ حجز</button>`:''}</header><div class="in">`;
+    h+=bs.length?bookTable(bs,can('book_edit')):'<p class="mut" style="padding:10px">مفيش حجوزات.</p>';
+    h+='</div></section>';
+  }
+  return h;
+}
+function bookTable(bs,edit){
+  return `<table class="stack"><thead><tr><th>الميعاد</th><th>المريض</th><th>الخدمة</th><th>المصدر</th><th class="n">السعر</th><th class="n">المدفوع</th><th>الحالة</th><th></th></tr></thead><tbody>${bs.map(b=>{
+    const due=dueOf(b);
+    return `<tr><td class="time">${fmtT(b.t)||'—'}</td><td><strong>${esc(b.pt)}</strong><div class="mut">${esc(b.ph||'')}</div></td><td>${esc(b.svc||'')}</td><td><span class="tag ${b.src==='app'?'app':''}">${esc(b.src==='app'?(b.app||'تطبيق'):SRC[b.src]||'')}</span>${b.mode==='online'?' <span class="mut">مدفوع أونلاين</span>':''}</td><td class="n">${fmt(netOf(b))}${num(b.disc)?`<div class="mut">خصم ${fmt(b.disc)}</div>`:''}</td><td class="n">${fmt(b.paid)}${due&&b.st!=='cancel'?`<div class="owe">باقي ${fmt(due)}</div>`:''}</td>
+    <td>${edit?`<select class="st st-${b.st}" data-c="st" data-id="${esc(b.id)}" aria-label="الحالة">${opts(Object.entries(ST),b.st)}</select>`:`<span class="st-${b.st}">${ST[b.st]||''}</span>`}</td>
+    <td>${due&&can('book_pay')?`<button class="btn sm" data-a="pay" data-id="${esc(b.id)}">تحصيل</button> `:''}${edit?`<button class="btn sm" data-a="editbk" data-id="${esc(b.id)}">تعديل</button>`:''}</td></tr>`}).join('')}</tbody></table>`;
+}
+function bookingForm(b,presetDoc){
+  b=b||{t:'',doc:presetDoc||'',src:'phone',mode:'center',st:'booked',pm:'cash',paid:0,disc:0};
+  const docs=S.doctors.filter(d=>d.active!==false||d.id===b.doc);
+  const pay=can('book_pay');
+  const body=`<div class="grid">
+  ${fld('التاريخ',inp('d',b.d||S.day,'date','required'))}${fld('الميعاد',inp('t',b.t,'time'))}
+  ${fld('الدكتور / القسم',`<select name="doc" id="fdoc" required><option value="">اختار…</option>${opts(docs.map(d=>[d.id,d.name+(d.spec?' – '+d.spec:'')]),b.doc)}</select>`)}
+  ${fld('الخدمة',`<select name="svc" id="fsvc"></select>`)}
+  ${fld('اسم المريض',inp('pt',b.pt,'text','required'))}${fld('التليفون',inp('ph',b.ph,'tel'))}
+  ${fld('مصدر الحجز',`<select name="src" id="fsrc">${opts(Object.entries(SRC),b.src)}</select>`)}
+  <span id="appbox" style="display:contents">${fld('التطبيق',`<select name="app">${opts((S.cfg.apps||[]).map(a=>[a.n,a.n]),b.app)}</select>`)}${fld('المريض دفع فين',`<select name="mode">${opts([['center','في المركز'],['online','أونلاين على التطبيق']],b.mode)}</select>`)}</span>
+  ${fld('سعر الخدمة',inp('fee',b.fee??'','number','id="ffee" min="0" step="any" required'))}${fld('خصم',inp('disc',b.disc||0,'number','min="0" step="any"'))}
+  ${fld('الحالة',`<select name="st">${opts(Object.entries(ST),b.st)}</select>`)}
+  ${pay?fld('المدفوع في المركز',inp('paid',b.paid||0,'number','min="0" step="any"'))+fld('طريقة الدفع',`<select name="pm">${opts(Object.entries(PM),b.pm)}</select>`):''}
+  ${fld('ملاحظات',inp('note',b.note),true)}</div><p class="mut" id="fwarn"></p>`;
+  return body;
+}
+function wireBookingForm(b){
+  const fdoc=$('#fdoc'),fsvc=$('#fsvc'),ffee=$('#ffee'),fsrc=$('#fsrc'),f=$('#mform');
+  const fill=(keep)=>{const d=docById(fdoc.value);const sv=(d&&d.services)||[];fsvc.innerHTML=opts(sv.map(s=>[s.n,s.n+' – '+fmt(s.p)]),keep?b?.svc:sv[0]?.n)+(keep&&b?.svc&&!sv.some(s=>s.n===b.svc)?opts([[b.svc,b.svc]],b.svc):'');if(!keep){const s=sv[0];if(s)ffee.value=s.p}warn()};
+  const warn=()=>{const d=f.elements.d.value;const has=S.shifts.some(s=>s.doc===fdoc.value&&+s.day===wday(d));$('#fwarn').textContent=fdoc.value&&!has?'تنبيه: الدكتور ده ملوش شيفت في '+DAYS[wday(d)]+' في جدول الغرف.':''};
+  const tog=()=>{$('#appbox').style.display=fsrc.value==='app'?'contents':'none'};
+  fdoc.onchange=()=>fill(false);fsvc.onchange=()=>{const d=docById(fdoc.value);const s=(d?.services||[]).find(x=>x.n===fsvc.value);if(s)ffee.value=s.p};fsrc.onchange=tog;f.elements.d.onchange=warn;
+  fill(!!b);if(b&&b.fee!=null)ffee.value=b.fee;tog();
+}
+function openBooking(b,presetDoc){
+  modal(b?'تعديل حجز':'حجز جديد',bookingForm(b,presetDoc),async fd=>{
+    const d=docById(fd.doc);if(!d)throw new Error('اختار الدكتور');
+    const id=b?.id||uid();const app=fd.src==='app'?fd.app:'';const fee=num(fd.fee),disc=num(fd.disc);
+    const a=appByName(app);
+    const nb={...(b||{}),id,d:fd.d,t:fd.t,doc:fd.doc,svc:fd.svc||'',pt:fd.pt.trim(),ph:fd.ph.trim(),src:fd.src,app,mode:fd.src==='app'?fd.mode:'center',fee,disc,st:fd.st,note:fd.note,
+      cf:a?num(a.fix)+(fee-disc)*num(a.pct)/100:0,
+      cp:(b&&b.doc===fd.doc&&b.cp!=null)?b.cp:(d.model==='rent'?0:num(d.cp)),
+      by:b?.by||S.me.name,at:b?.at||new Date().toISOString(),ed:b?S.me.name:''};
+    if(can('book_pay')){nb.paid=num(fd.paid);nb.pm=fd.pm}else{nb.paid=num(b?.paid);nb.pm=b?.pm||'cash'}
+    if(b&&b.d!==fd.d){await saveBooking(b.d,id,null)}
+    await saveBooking(fd.d,id,nb);
+    if(fd.d!==S.day){S.day=fd.d;subDay()}
+    toast('اتحفظ الحجز');
+  },'حفظ',b&&can('book_delete')?`<button type="button" class="btn del" data-a="delbk" data-id="${esc(b.id)}">حذف الحجز</button>`:'');
+  wireBookingForm(b);
+}
+
+/* schedule */
+function scheduleView(){
+  const ed=can('sched');const rooms=S.cfg.rooms||[];
+  let h=`<div class="bar"><h2>جدول الغرف – التايم شير</h2><span class="grow"></span>${ed?'<button class="btn pri" data-a="newshift">+ إضافة شيفت</button>':''}</div><p class="mut">كل غرفة وكل يوم: مين الدكتور اللي شغال فيها ومن إمتى لإمتى. ${ed?'دوس على أي شيفت عشان تعدله أو تمسحه.':''}</p>`;
+  h+=`<div class="card scroll"><table class="sch"><thead><tr><th>الغرفة</th>${DAYS.map(d=>`<th>${d}</th>`).join('')}</tr></thead><tbody>${rooms.map(r=>`<tr><th>${esc(r)}</th>${DAYS.map((_,i)=>`<td>${S.shifts.filter(s=>s.room===r&&+s.day===i).sort((a,b)=>a.from.localeCompare(b.from)).map(s=>`<button class="shift" ${ed?`data-a="editshift" data-id="${esc(s.id)}"`:'disabled'}><strong>${esc(docName(s.doc))}</strong><br>${fmtT(s.from)} – ${fmtT(s.to)}</button>`).join('')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  return h;
+}
+function openShift(s){
+  const body=`<div class="grid">${fld('الغرفة',`<select name="room">${opts((S.cfg.rooms||[]).map(r=>[r,r]),s?.room)}</select>`)}${fld('اليوم',`<select name="day">${opts(DAYS.map((d,i)=>[i,d]),s?.day??wday(today()))}</select>`)}${fld('الدكتور',`<select name="doc" required><option value="">اختار…</option>${opts(S.doctors.filter(d=>d.active!==false).map(d=>[d.id,d.name]),s?.doc)}</select>`)}${fld('من',inp('from',s?.from||'16:00','time','required'))}${fld('إلى',inp('to',s?.to||'20:00','time','required'))}</div>`;
+  modal(s?'تعديل شيفت':'شيفت جديد',body,async fd=>{
+    if(fd.to<=fd.from)throw new Error('ميعاد النهاية لازم يكون بعد البداية');
+    const clash=S.shifts.find(x=>x.id!==s?.id&&x.room===fd.room&&+x.day===+fd.day&&fd.from<x.to&&fd.to>x.from);
+    if(clash)throw new Error(`الغرفة محجوزة لـ ${docName(clash.doc)} من ${fmtT(clash.from)} لـ ${fmtT(clash.to)}`);
+    await S.db.collection('shifts').doc(s?.id||uid()).set({room:fd.room,day:+fd.day,doc:fd.doc,from:fd.from,to:fd.to});
+  },'حفظ',s?`<button type="button" class="btn del" data-a="delshift" data-id="${esc(s.id)}">مسح الشيفت</button>`:'');
+}
+
+/* doctors */
+function doctorsView(){
+  let h=`<div class="bar"><h2>الأطباء والأقسام</h2><span class="grow"></span><button class="btn pri" data-a="newdoc">+ إضافة دكتور / قسم</button></div><p class="mut">المعمل وعيادة الأسنان بيتضافوا هنا برضه كأقسام، وكل واحد ليه قايمة خدمات وأسعار ونظام محاسبة.</p>`;
+  if(!S.doctors.length)return h+'<div class="card empty">لسه مفيش أطباء. ابدأ بإضافة أول دكتور.</div>';
+  return h+`<div class="card"><table class="stack"><thead><tr><th>الاسم</th><th>النوع / التخصص</th><th>نظام المحاسبة</th><th>الخدمات والأسعار</th><th>الحالة</th><th></th></tr></thead><tbody>${S.doctors.map(d=>`<tr><td><strong>${esc(d.name)}</strong><div class="mut">${esc(d.phone||'')}</div></td><td>${esc(KIND[d.kind]||'')}${d.spec?' – '+esc(d.spec):''}</td><td>${d.model==='rent'?`إيجار ${fmt(d.rent)} / ${d.rentPer==='month'?'شهر':'يوم شغل'}`:`نسبة المركز ${fmt(d.cp)}%`}</td><td>${(d.services||[]).map(s=>esc(s.n)+' '+fmt(s.p)).join('، ')}</td><td>${d.active===false?'<span class="mut">موقوف</span>':'شغال'}</td><td><button class="btn sm" data-a="editdoc" data-id="${esc(d.id)}">تعديل</button></td></tr>`).join('')}</tbody></table></div>`;
+}
+function openDoctor(d){
+  const sv=(d?.services||[{n:'كشف',p:''},{n:'إعادة / استشارة',p:''}]).map(s=>s.n+' = '+s.p).join('\n');
+  const body=`<div class="grid">${fld('الاسم',inp('name',d?.name,'text','required'))}${fld('النوع',`<select name="kind">${opts(Object.entries(KIND),d?.kind)}</select>`)}${fld('التخصص',inp('spec',d?.spec))}${fld('التليفون',inp('phone',d?.phone,'tel'))}
+  ${fld('نظام المحاسبة (التايم شير)',`<select name="model" id="fmodel">${opts([['pct','نسبة من الكشف'],['rent','إيجار ثابت']],d?.model||'pct')}</select>`)}
+  <span id="mpct" style="display:contents">${fld('نسبة المركز %',inp('cp',d?.cp??30,'number','min="0" max="100" step="any"'))}</span>
+  <span id="mrent" style="display:contents">${fld('قيمة الإيجار',inp('rent',d?.rent||0,'number','min="0" step="any"'))}${fld('الإيجار عن كل',`<select name="rentPer">${opts([['shift','يوم شغل'],['month','شهر']],d?.rentPer)}</select>`)}</span>
+  ${fld('الحالة',`<select name="active">${opts([['1','شغال'],['0','موقوف']],d?.active===false?'0':'1')}</select>`)}
+  ${fld('الخدمات والأسعار – كل خدمة في سطر: الاسم = السعر',`<textarea name="services" required>${esc(sv)}</textarea>`,true)}</div>
+  <p class="mut">في نظام النسبة: المركز بياخد النسبة والباقي للدكتور. في نظام الإيجار: الكشف كله للدكتور ويتخصم منه الإيجار. عمولة التطبيق بتتخصم من الكشف قبل التقسيم.</p>`;
+  modal(d?'تعديل بيانات '+d.name:'دكتور / قسم جديد',body,async fd=>{
+    const services=fd.services.split('\n').map(l=>{const m=l.split(/[=:]/);return{n:(m[0]||'').trim(),p:num(m[1])}}).filter(s=>s.n);
+    if(!services.length)throw new Error('اكتب خدمة واحدة على الأقل');
+    await S.db.collection('doctors').doc(d?.id||uid()).set({name:fd.name.trim(),kind:fd.kind,spec:fd.spec,phone:fd.phone,model:fd.model,cp:num(fd.cp),rent:num(fd.rent),rentPer:fd.rentPer,active:fd.active==='1',services});
+  });
+  const m=$('#fmodel'),t=()=>{$('#mpct').style.display=m.value==='pct'?'contents':'none';$('#mrent').style.display=m.value==='rent'?'contents':'none'};m.onchange=t;t();
+}
+
+/* ranges */
+function rangeBar(extra=''){
+  const m0=today().slice(0,8)+'01';const pm=new Date(m0+'T00:00');pm.setMonth(pm.getMonth()-1);const p0=ymd(pm),p1=addDays(m0,-1);
+  return `<div class="bar"><label class="f" style="width:auto"><span>من</span><input type="date" id="rf" value="${S.from}"></label><label class="f" style="width:auto"><span>إلى</span><input type="date" id="rt" value="${S.to}"></label>
+  <button class="btn sm" data-a="rng" data-f="${today()}" data-t="${today()}">النهارده</button><button class="btn sm" data-a="rng" data-f="${m0}" data-t="${today()}">الشهر ده</button><button class="btn sm" data-a="rng" data-f="${p0}" data-t="${p1}">الشهر اللي فات</button><button class="btn sm" data-a="rng" data-f="${today().slice(0,4)}-01-01" data-t="${today()}">السنة دي</button><span class="grow"></span>${extra}</div>`;
+}
+
+/* cash */
+function balances(){
+  const b={...{cash:0,card:0,wallet:0}};for(const k in b)b[k]=num((S.cfg.open||{})[k]);
+  for(const s of S.sums)add(b,s.pay);
+  for(const t of S.tx)b[t.acc]=(b[t.acc]||0)+(t.k==='in'?1:-1)*num(t.amt);
+  return b;
+}
+function cashView(){
+  const B=balances();const tx=txIn(S.from,S.to);const A=agg(S.from,S.to);
+  const inn=tx.filter(t=>t.k==='in').reduce((a,t)=>a+num(t.amt),0),out=tx.filter(t=>t.k==='out').reduce((a,t)=>a+num(t.amt),0);
+  const coll=Object.values(A.pay).reduce((a,b)=>a+b,0);
+  let h=`<div class="bar"><h2>الخزنة والمصروفات</h2><span class="grow"></span>${Object.entries(TXT).map(([k,[l]])=>`<button class="btn ${k==='exp'?'pri':''} sm" data-a="newtx" data-t="${k}">+ ${l}</button>`).join('')}</div>`;
+  h+=`<div class="kpis">${Object.entries(PM).map(([k,l])=>`<div class="kpi ${k==='cash'?'hi':''}"><span>رصيد ${esc(l)}</span><b>${fmt(B[k])}</b></div>`).join('')}</div>`;
+  h+=rangeBar()+`<div class="kpis"><div class="kpi"><span>تحصيل كشوفات في الفترة</span><b>${fmt(coll)}</b></div><div class="kpi"><span>مقبوضات أخرى</span><b>${fmt(inn)}</b></div><div class="kpi"><span>مدفوعات ومصروفات</span><b>${fmt(out)}</b></div></div>`;
+  h+=`<div class="card"><h3 style="margin-bottom:8px">الحركات</h3>${tx.length?`<table class="stack"><thead><tr><th>التاريخ</th><th>النوع</th><th>البيان</th><th>الحساب</th><th class="n">وارد</th><th class="n">منصرف</th><th>بواسطة</th><th></th></tr></thead><tbody>${tx.map(t=>`<tr><td>${esc(t.d)}</td><td>${esc(TXT[t.t]?.[0]||'')}</td><td>${esc(t.cat||(t.doc?docName(t.doc):'')||t.app||'')}${t.note?`<div class="mut">${esc(t.note)}</div>`:''}</td><td>${esc((PM[t.acc]||'').split(' ')[0])}</td><td class="n">${t.k==='in'?fmt(t.amt):''}</td><td class="n">${t.k==='out'?fmt(t.amt):''}</td><td class="mut">${esc(t.by||'')}</td><td><button class="btn sm del" data-a="deltx" data-id="${esc(t.id)}" data-d="${esc(t.d)}">حذف</button></td></tr>`).join('')}</tbody></table>`:'<p class="empty">مفيش حركات في الفترة دي.</p>'}</div>`;
+  return h;
+}
+function openTx(type,preset={}){
+  const[l,k]=TXT[type];
+  const who=type==='exp'?fld('البند',`<select name="cat">${opts((S.cfg.cats||[]).map(c=>[c,c]),preset.cat)}</select>`):type==='inc'?fld('البيان',inp('cat','','text','required')):(type==='payout'||type==='docpay')?fld('الدكتور',`<select name="doc" required>${opts(S.doctors.map(d=>[d.id,d.name]),preset.doc)}</select>`):fld('التطبيق',`<select name="app">${opts((S.cfg.apps||[]).map(a=>[a.n,a.n]),preset.app)}</select>`);
+  modal(l,`<div class="grid">${fld('التاريخ',inp('d',today(),'date','required'))}${who}${fld('المبلغ',inp('amt',preset.amt||'','number','required min="0.01" step="any" autofocus'))}${fld(k==='in'?'اتحط في':'اتدفع من',`<select name="acc">${opts(Object.entries(PM),'cash')}</select>`)}${fld('ملاحظات',inp('note',''),true)}</div>`,async fd=>{
+    const id=uid();const t={id,d:fd.d,k,t:type,acc:fd.acc,amt:num(fd.amt),cat:fd.cat||'',doc:fd.doc||'',app:fd.app||'',note:fd.note,by:S.me.name,at:new Date().toISOString()};
+    if(!(t.amt>0))throw new Error('اكتب المبلغ');
+    await putItem('tx',fd.d.slice(0,7),{m:fd.d.slice(0,7)},id,t);toast('اتسجلت الحركة');
+  });
+}
+
+/* doctor accounts */
+function docaccView(){
+  const A=agg(S.from,S.to),T=txIn(S.from,S.to),AA=agg(...ALLR);
+  let h=`<div class="bar"><h2>حسابات الأطباء</h2></div>`+rangeBar();
+  if(!S.doctors.length)return h+'<div class="card empty">مفيش أطباء مسجلين.</div>';
+  h+=`<div class="card"><table class="stack"><thead><tr><th>الدكتور</th><th>النظام</th><th class="n">كشوفات تمت</th><th class="n">صافي الكشوفات</th><th class="n">عمولة تطبيقات</th><th class="n">نصيب المركز</th><th class="n">نصيب الدكتور</th><th class="n">إيجار</th><th class="n">اتصرفله</th><th class="n">اتحصل منه</th><th class="n">رصيد الفترة</th><th class="n">الرصيد الكلي</th><th></th></tr></thead><tbody>`;
+  for(const d of S.doctors){const r=docAcc(d,A,T),all=docAcc(d,AA,S.tx);
+    h+=`<tr><td><strong>${esc(d.name)}</strong></td><td class="mut">${d.model==='rent'?'إيجار':'نسبة '+fmt(d.cp)+'%'}</td><td class="n">${r.done}</td><td class="n">${fmt(r.net)}</td><td class="n">${fmt(r.comm)}</td><td class="n">${fmt(r.cs)}</td><td class="n">${fmt(r.ds)}</td><td class="n">${fmt(r.rent)}${d.model==='rent'?`<div class="mut">${r.days} يوم</div>`:''}</td><td class="n">${fmt(r.paid)}</td><td class="n">${fmt(r.recv)}</td><td class="n">${fmt(r.bal)}</td><td class="n ${all.bal<0?'owe':''}"><strong>${fmt(Math.abs(all.bal))}</strong><div class="mut">${all.bal>0.004?'للدكتور':all.bal<-0.004?'على الدكتور':'خالص'}</div></td><td>${can('cash')?(all.bal>0.004?`<button class="btn sm" data-a="newtx" data-t="payout" data-doc="${esc(d.id)}" data-amt="${Math.round(all.bal*100)/100}">صرف</button>`:all.bal<-0.004?`<button class="btn sm" data-a="newtx" data-t="docpay" data-doc="${esc(d.id)}" data-amt="${Math.round(-all.bal*100)/100}">تحصيل</button>`:''):''}</td></tr>`}
+  return h+`</tbody></table></div><p class="mut">الرصيد = نصيب الدكتور − الإيجار − اللي اتصرفله + اللي اتحصل منه. الإيجار باليوم بيتحسب على الأيام اللي الدكتور كشف فيها فعلاً، والإيجار الشهري على كل شهر اشتغل فيه.</p>`;
+}
+
+/* apps */
+function appsView(){
+  const A=agg(S.from,S.to),AA=agg(...ALLR);
+  const bal=(n,G,T)=>{const v=G.apps[n]||{};const ain=T.filter(t=>t.t==='appin'&&t.app===n).reduce((a,t)=>a+num(t.amt),0),aout=T.filter(t=>t.t==='appout'&&t.app===n).reduce((a,t)=>a+num(t.amt),0);return{n:v.n||0,online:v.online||0,comm:v.comm||0,ain,aout,bal:(v.online||0)-(v.comm||0)-ain+aout}};
+  let h=`<div class="bar"><h2>حسابات التطبيقات</h2></div><p class="mut">لكل تطبيق: الكشوفات اللي اتدفعت أونلاين (فلوس عند التطبيق لينا) ناقص العمولات على كل حجوزاته. نسب العمولة بتتظبط من الإعدادات.</p>`+rangeBar();
+  h+=`<div class="card"><table class="stack"><thead><tr><th>التطبيق</th><th>العمولة</th><th class="n">حجوزات تمت</th><th class="n">مدفوع أونلاين</th><th class="n">عمولات</th><th class="n">استلمنا منه</th><th class="n">دفعناله</th><th class="n">الرصيد الكلي</th><th></th></tr></thead><tbody>${(S.cfg.apps||[]).map(a=>{const r=bal(a.n,A,txIn(S.from,S.to)),all=bal(a.n,AA,S.tx);
+    return `<tr><td><strong>${esc(a.n)}</strong></td><td class="mut">${fmt(a.pct)}%${num(a.fix)?' + '+fmt(a.fix):''}</td><td class="n">${r.n}</td><td class="n">${fmt(r.online)}</td><td class="n">${fmt(r.comm)}</td><td class="n">${fmt(r.ain)}</td><td class="n">${fmt(r.aout)}</td><td class="n"><strong>${fmt(Math.abs(all.bal))}</strong><div class="mut">${all.bal>0.004?'لينا عند التطبيق':all.bal<-0.004?'علينا للتطبيق':'خالص'}</div></td><td>${can('cash')?(all.bal>0.004?`<button class="btn sm" data-a="newtx" data-t="appin" data-app="${esc(a.n)}" data-amt="${Math.round(all.bal*100)/100}">استلام</button>`:all.bal<-0.004?`<button class="btn sm" data-a="newtx" data-t="appout" data-app="${esc(a.n)}" data-amt="${Math.round(-all.bal*100)/100}">دفع</button>`:''):''}</td></tr>`}).join('')}</tbody></table></div>`;
+  return h;
+}
+
+/* reports */
+function reportsView(){
+  const A=agg(S.from,S.to),T=txIn(S.from,S.to);
+  const accs=S.doctors.map(d=>({d,r:docAcc(d,A,T)}));
+  const net=accs.reduce((a,x)=>a+x.r.net,0),comm=accs.reduce((a,x)=>a+x.r.comm,0),center=accs.reduce((a,x)=>a+x.r.center,0);
+  const exp=T.filter(t=>t.t==='exp').reduce((a,t)=>a+num(t.amt),0),oth=T.filter(t=>t.t==='inc').reduce((a,t)=>a+num(t.amt),0);
+  const profit=center+oth-exp;const nb=Object.entries(A.st).filter(([k])=>k!=='cancel').reduce((a,[,v])=>a+v,0);
+  const srcs=Object.entries(A.src);const mx=Math.max(1,...srcs.map(x=>x[1]));
+  const cats={};for(const t of T.filter(t=>t.t==='exp'))cats[t.cat]=(cats[t.cat]||0)+num(t.amt);
+  const appSrc={};for(const[k,v]of Object.entries(A.apps))appSrc[k]=v.n;
+  let h=`<div class="bar"><h2>التقارير والأرباح</h2><span class="grow"></span><button class="btn sm" data-a="rebuild">إعادة احتساب الفترة</button></div>`+rangeBar();
+  h+=`<div class="kpis"><div class="kpi hi"><span>صافي ربح المركز</span><b>${fmt(profit)}</b><span>إيراد المركز + إيرادات أخرى − المصروفات</span></div><div class="kpi"><span>إيراد المركز (نسب + إيجارات)</span><b>${fmt(center)}</b></div><div class="kpi"><span>المصروفات</span><b>${fmt(exp)}</b></div><div class="kpi"><span>إجمالي الكشوفات</span><b>${fmt(net)}</b></div><div class="kpi"><span>عمولات التطبيقات</span><b>${fmt(comm)}</b></div><div class="kpi"><span>عدد الحجوزات</span><b>${nb}</b><span>تم ${A.st.done||0} · لم يحضر ${A.st.noshow||0} · ملغي ${A.st.cancel||0}</span></div></div>`;
+  h+=`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))"><div class="card"><h3>الحجوزات حسب المصدر</h3>${srcs.length?srcs.map(([k,v])=>`<div class="rowbar"><span class="lb">${esc(SRC[k]||k)}</span><span class="tr"><span class="fl" style="width:${v/mx*100}%;display:block"></span></span><span class="v">${v}</span></div>`).join('')+Object.entries(appSrc).map(([k,v])=>`<div class="mut">منها ${esc(k)}: ${v} كشف تم</div>`).join(''):'<p class="empty">مفيش بيانات</p>'}</div>
+  <div class="card"><h3>المصروفات حسب البند</h3>${Object.keys(cats).length?`<table><tbody>${Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="n">${fmt(v)}</td></tr>`).join('')}</tbody></table>`:'<p class="empty">مفيش مصروفات</p>'}</div></div>`;
+  h+=`<div class="card"><h3 style="margin-bottom:8px">إيراد المركز من كل دكتور</h3><table class="stack"><thead><tr><th>الدكتور / القسم</th><th class="n">حجوزات</th><th class="n">تم</th><th class="n">صافي الكشوفات</th><th class="n">نصيب المركز</th><th class="n">إيجار</th><th class="n">إيراد المركز</th></tr></thead><tbody>${accs.filter(x=>x.r.n||x.r.rent).sort((a,b)=>b.r.center-a.r.center).map(({d,r})=>`<tr><td>${esc(d.name)}</td><td class="n">${r.n}</td><td class="n">${r.done}</td><td class="n">${fmt(r.net)}</td><td class="n">${fmt(r.cs)}</td><td class="n">${fmt(r.rent)}</td><td class="n"><strong>${fmt(r.center)}</strong></td></tr>`).join('')||'<tr><td colspan="7" class="empty">مفيش حجوزات في الفترة</td></tr>'}</tbody></table></div>`;
+  return h;
+}
+
+/* mine (doctor) */
+function mineView(){
+  const id=S.me.doctorId;const d=docById(id);
+  if(!d)return '<div class="card empty">حسابك مش مربوط بدكتور. كلم مدير المركز.</div>';
+  const bs=items(S.dayItems).filter(b=>b.doc===id).sort((a,b)=>(a.t||'').localeCompare(b.t||''));
+  const m0=today().slice(0,8)+'01';const r=docAcc(d,agg(m0,today()),txIn(m0,today()));const all=docAcc(d,agg(...ALLR),S.tx);
+  return `<h2 style="margin-bottom:12px">${esc(d.name)}</h2><div class="kpis"><div class="kpi hi"><span>رصيدك الكلي</span><b>${fmt(Math.abs(all.bal))}</b><span>${all.bal>=0?'ليك عند المركز':'عليك للمركز'}</span></div><div class="kpi"><span>كشوفات الشهر</span><b>${r.done}</b></div><div class="kpi"><span>نصيبك الشهر ده</span><b>${fmt(r.ds)}</b></div><div class="kpi"><span>إيجار الشهر</span><b>${fmt(r.rent)}</b></div><div class="kpi"><span>اتصرفلك الشهر ده</span><b>${fmt(r.paid)}</b></div></div>`+dayBar()+`</div><section class="sheet"><header><h3>حجوزات ${esc(S.day)}</h3><small>${bs.filter(b=>b.st!=='cancel').length} حجز</small></header><div class="in">${!S.dayLoaded?'<p class="mut">جاري التحميل…</p>':bs.length?bookTable(bs,false):'<p class="mut" style="padding:10px">مفيش حجوزات.</p>'}</div></section>`;
+}
+
+/* users */
+function usersView(){
+  return `<div class="bar"><h2>المستخدمين والصلاحيات</h2><span class="grow"></span><button class="btn pri" data-a="newuser">+ مستخدم جديد</button></div><div class="note">كل مستخدم بيدخل باسم دخول وكلمة سر خاصة بيه، وبيشوف بس الصفحات المسموحله بيها. لازم كل جهاز يفتح رابط البرنامج من حساب claude.ai متشارك معاه البرنامج بصلاحية Contributor.</div><div class="card"><table class="stack"><thead><tr><th>الاسم</th><th>اسم الدخول</th><th>الدور</th><th>الصلاحيات</th><th>الحالة</th><th></th></tr></thead><tbody>${S.users.map(u=>`<tr><td><strong>${esc(u.name)}</strong></td><td>${esc(u.username)}</td><td>${esc(ROLES[u.role]?.n||'')}${u.role==='doctor'?' – '+esc(docName(u.doctorId)):''}</td><td class="mut">${u.role==='doctor'?'حجوزاته وحسابه بس':u.role==='admin'&&(u.perms||[]).length===ALL.length?'كل الصلاحيات':(u.perms||[]).map(p=>PERMS.find(x=>x[0]===p)?.[1]).filter(Boolean).join('، ')}</td><td>${u.active===false?'<span class="mut">موقوف</span>':'نشط'}</td><td><button class="btn sm" data-a="edituser" data-id="${esc(u.id)}">تعديل</button></td></tr>`).join('')}</tbody></table></div>`;
+}
+function openUser(u){
+  const body=`<div class="grid">${fld('الاسم',inp('name',u?.name,'text','required'))}${fld('اسم الدخول',inp('username',u?.username,'text','required autocomplete="off"'))}${fld(u?'كلمة سر جديدة (سيبها فاضية لو مش هتغيرها)':'كلمة السر',inp('pw','','password',(u?'':'required ')+'minlength="6" autocomplete="new-password"'))}
+  ${fld('الدور',`<select name="role" id="frole">${opts(Object.entries(ROLES).map(([k,v])=>[k,v.n]),u?.role||'reception')}</select>`)}
+  <span id="fdocbox" style="display:contents">${fld('مربوط بالدكتور',`<select name="doctorId">${opts([['','—'],...S.doctors.map(d=>[d.id,d.name])],u?.doctorId)}</select>`)}</span>
+  ${fld('الحالة',`<select name="active">${opts([['1','نشط'],['0','موقوف']],u?.active===false?'0':'1')}</select>`)}</div>
+  <div id="fperms" style="margin-top:14px"><p class="mut" style="margin:0 0 6px">الصلاحيات (بتتملى تلقائي حسب الدور، وتقدر تعدلها)</p><div class="checks">${PERMS.map(([k,l])=>`<label><input type="checkbox" name="p_${k}" ${(u?u.perms||[]:ROLES.reception.p).includes(k)?'checked':''}>${l}</label>`).join('')}</div></div>`;
+  modal(u?'تعديل مستخدم':'مستخدم جديد',body,async fd=>{
+    const uname=fd.username.trim().toLowerCase();
+    if(S.users.some(x=>x.id!==u?.id&&(x.username||'').toLowerCase()===uname))throw new Error('اسم الدخول ده مستخدم قبل كده');
+    if(fd.role==='doctor'&&!fd.doctorId)throw new Error('اختار الدكتور المربوط بالحساب');
+    const perms=fd.role==='doctor'?[]:ALL.filter(k=>fd['p_'+k]);
+    const active=fd.active==='1';
+    const admins=S.users.filter(x=>x.id!==u?.id&&x.active!==false&&x.role!=='doctor'&&(x.perms||[]).includes('users'));
+    if(!admins.length&&!(active&&perms.includes('users')))throw new Error('لازم يفضل مستخدم واحد نشط على الأقل معاه صلاحية المستخدمين');
+    const rec={...(u||{}),name:fd.name.trim(),username:uname,role:fd.role,doctorId:fd.role==='doctor'?fd.doctorId:'',perms,active};
+    if(fd.pw){if(fd.pw.length<6)throw new Error('كلمة السر 6 حروف على الأقل');rec.salt=uid();rec.hash=await hash(rec.salt,fd.pw)}
+    delete rec.id;await S.db.collection('users').doc(u?.id||uid()).set(rec);
+  });
+  const r=$('#frole'),t=(fillP)=>{const doc=r.value==='doctor';$('#fdocbox').style.display=doc?'contents':'none';$('#fperms').style.display=doc?'none':'block';if(fillP)for(const[k]of PERMS)$('#mform').elements['p_'+k].checked=(ROLES[r.value]?.p||[]).includes(k)};
+  r.onchange=()=>t(true);t(false);
+}
+
+/* settings */
+function settingsView(){
+  const c=S.cfg;
+  return `<h2 style="margin-bottom:12px">إعدادات المركز</h2><form class="card" data-form="settings"><div class="grid">${fld('اسم المركز',inp('name',c.name,'text','required'),true)}
+  ${fld('الغرف – كل غرفة في سطر',`<textarea name="rooms">${esc((c.rooms||[]).join('\n'))}</textarea>`)}
+  ${fld('التطبيقات – كل سطر: الاسم | نسبة العمولة % | عمولة ثابتة للحجز',`<textarea name="apps">${esc((c.apps||[]).map(a=>`${a.n} | ${a.pct} | ${a.fix}`).join('\n'))}</textarea>`)}
+  ${fld('بنود المصروفات – كل بند في سطر',`<textarea name="cats">${esc((c.cats||[]).join('\n'))}</textarea>`)}
+  <div><p class="mut" style="margin:0 0 6px">أرصدة أول المدة</p>${Object.entries(PM).map(([k,l])=>fld(l,inp('open_'+k,(c.open||{})[k]||0,'number','step="any"'))).join('')}</div></div>
+  <p class="mut">تغيير نسبة عمولة التطبيق بيأثر على الحجوزات الجديدة بس.</p><button class="btn pri" type="submit">حفظ الإعدادات</button></form>`;
+}
+
+/* ---------- modal ---------- */
+let mSubmit=null;
+function modal(title,body,onSubmit,label='حفظ',extra=''){
+  $('#modal').innerHTML=`<div class="ov"><form class="dlg" id="mform" novalidate><div class="dh"><h3>${esc(title)}</h3><button type="button" class="x" data-a="close" aria-label="إغلاق">×</button></div><div class="db">${body}</div><div class="df"><button class="btn pri" type="submit">${esc(label)}</button><button type="button" class="btn" data-a="close">إلغاء</button><span style="flex:1"></span>${extra}</div></form></div>`;
+  mSubmit=onSubmit;
+  const f=$('#mform');
+  f.addEventListener('submit',async e=>{e.preventDefault();if(!f.reportValidity())return;const btn=f.querySelector('[type=submit]');btn.disabled=true;
+    try{await mSubmit(Object.fromEntries(new FormData(f)),f);closeModal()}catch(err){toast(err.message||'حصل خطأ، جرب تاني')}finally{btn.disabled=false}});
+  const a=f.querySelector('[autofocus]')||f.querySelector('input,select');a&&a.focus();
+}
+const closeModal=()=>{$('#modal').innerHTML='';mSubmit=null};
+
+/* ---------- actions ---------- */
+const findB=id=>S.dayItems[id];
+const ACT={
+  close:closeModal,
+  logout(){S.me=null;sset('mc_me',null);closeModal();render()},
+  pw(){modal('تغيير كلمة السر',`${fld('كلمة السر الجديدة',inp('pw','','password','required minlength="6" autocomplete="new-password" autofocus'))}`,async fd=>{if(fd.pw.length<6)throw new Error('6 حروف على الأقل');const salt=uid();await S.db.collection('users').doc(S.me.id).update({salt,hash:await hash(salt,fd.pw)});toast('اتغيرت كلمة السر')})},
+  day(ds){S.day=ds.n==='0'?today():addDays(S.day,+ds.n);subDay();render()},
+  newbk(ds){openBooking(null,ds.doc)},
+  editbk(ds){const b=findB(ds.id);if(b)openBooking(b)},
+  async delbk(ds){const b=findB(ds.id);if(!b)return;const btn=document.querySelector('[data-a=delbk]');if(btn.dataset.sure!=='1'){btn.dataset.sure='1';btn.textContent='متأكد؟ دوس تاني للحذف';return}await saveBooking(b.d||S.day,b.id,null);closeModal();toast('اتحذف الحجز')},
+  pay(ds){const b=findB(ds.id);if(!b)return;const due=dueOf(b);
+    modal('تحصيل من '+b.pt,`<div class="grid">${fld('المبلغ المحصل',inp('amt',due,'number','min="0" step="any" required autofocus'))}${fld('طريقة الدفع',`<select name="pm">${opts(Object.entries(PM),b.pm||'cash')}</select>`)}${fld('الحالة',`<select name="st">${opts(Object.entries(ST),b.st==='booked'?'arrived':b.st)}</select>`)}</div><p class="mut">السعر ${fmt(netOf(b))} · مدفوع قبل كده ${fmt(b.paid)}</p>`,async fd=>{await saveBooking(b.d||S.day,b.id,{...b,paid:num(b.paid)+num(fd.amt),pm:fd.pm,st:fd.st});toast('اتسجل التحصيل')},'تحصيل')},
+  newshift(){openShift(null)},editshift(ds){openShift(S.shifts.find(s=>s.id===ds.id))},
+  async delshift(ds){await S.db.collection('shifts').doc(ds.id).delete();closeModal()},
+  newdoc(){openDoctor(null)},editdoc(ds){openDoctor(docById(ds.id))},
+  newtx(ds){openTx(ds.t,{doc:ds.doc,app:ds.app,amt:ds.amt})},
+  async deltx(ds,el){if(el.dataset.sure!=='1'){el.dataset.sure='1';el.textContent='متأكد؟';return}await S.db.doc('tx/'+ds.d.slice(0,7)).update({items:{[ds.id]:null}});toast('اتحذفت الحركة')},
+  rng(ds){S.from=ds.f;S.to=ds.t;render()},
+  async rebuild(el){const snap=await S.db.collection('bk').where('d','>=',S.from).where('d','<=',S.to).get();for(const d of snap.docs){const v=d.data();await S.db.doc('sum/'+v.d).set(computeSum(v.d,v.items))}toast('اتعاد احتساب '+snap.size+' يوم')},
+  newuser(){openUser(null)},edituser(ds){openUser(S.users.find(u=>u.id===ds.id))},
+};
+document.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a||!ACT[a.dataset.a])return;e.preventDefault();Promise.resolve(ACT[a.dataset.a](a.dataset,a)).catch(err=>toast(err.message||'حصل خطأ'))});
+document.addEventListener('change',async e=>{const t=e.target;
+  if(t.id==='dpick'&&t.value){S.day=t.value;subDay();render()}
+  else if(t.id==='rf'&&t.value){S.from=t.value;render()}else if(t.id==='rt'&&t.value){S.to=t.value;render()}
+  else if(t.dataset.c==='st'){const b=findB(t.dataset.id);if(b){try{await saveBooking(b.d||S.day,b.id,{...b,st:t.value})}catch(err){toast(err.message)}}}
+});
+document.addEventListener('input',e=>{if(e.target.id==='bq'){S.q=e.target.value;render()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').innerHTML)closeModal()});
+document.addEventListener('submit',async e=>{const f=e.target;const k=f.dataset.form;if(!k)return;e.preventDefault();const fd=Object.fromEntries(new FormData(f));const btn=f.querySelector('[type=submit]');btn.disabled=true;
+  try{
+    if(k==='setup'){if(S.users.length)return;if(fd.pw.length<6)throw new Error('كلمة السر 6 حروف على الأقل');const salt=uid();const id=uid();
+      await S.db.doc('cfg/main').set({...DEF,name:fd.center.trim()||DEF.name});
+      await S.db.collection('users').doc(id).set({name:fd.name.trim(),username:fd.username.trim().toLowerCase(),role:'admin',perms:ALL,active:true,salt,hash:await hash(salt,fd.pw)});
+      sset('mc_me',id);}
+    else if(k==='login'){const u=S.users.find(x=>(x.username||'')===fd.username.trim().toLowerCase()&&x.active!==false);
+      if(!u||await hash(u.salt,fd.pw)!==u.hash)throw new Error('اسم الدخول أو كلمة السر غلط');S.me=u;sset('mc_me',u.id);render()}
+    else if(k==='settings'){const apps=fd.apps.split('\n').map(l=>{const p=l.split('|');return{n:(p[0]||'').trim(),pct:num(p[1]),fix:num(p[2])}}).filter(a=>a.n);
+      const lines=s=>s.split('\n').map(x=>x.trim()).filter(Boolean);
+      await S.db.doc('cfg/main').set({name:fd.name.trim(),rooms:lines(fd.rooms),apps,cats:lines(fd.cats),open:Object.fromEntries(Object.keys(PM).map(k=>[k,num(fd['open_'+k])]))});toast('اتحفظت الإعدادات')}
+  }catch(err){toast(err.message||'حصل خطأ')}finally{btn.disabled=false}
+});
+boot();
+}
+</script>
+</body>
+</html>
